@@ -2,7 +2,8 @@ resource "aws_instance" "k3s" {
   ami           = data.aws_ami.ubuntu.id
   instance_type = "t3.small"
   subnet_id     = module.vpc.public_subnets[0]
-
+  iam_instance_profile = aws_iam_instance_profile.quakewatch_monitoring.name
+  
   vpc_security_group_ids      = [aws_security_group.this.id]
   associate_public_ip_address = true
 

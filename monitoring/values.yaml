@@ -1,0 +1,22 @@
+grafana:
+  nodeSelector:
+    workload: monitoring
+
+kube-state-metrics:
+  nodeSelector:
+    workload: monitoring
+
+prometheus:
+  prometheusSpec:
+    nodeSelector:
+      workload: monitoring
+
+prometheusOperator:
+  nodeSelector:
+    workload: monitoring
+
+alertmanager:
+  alertmanagerSpec: 
+    nodeSelector:
+      workload: monitoring
+
