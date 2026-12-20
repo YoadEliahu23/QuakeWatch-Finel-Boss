@@ -25,3 +25,5 @@ resource "aws_iam_role_policy_attachment" "monitoring_ssm" {
 resource "aws_iam_instance_profile" "quakewatch_monitoring" {
   role = aws_iam_role.monitoring_ssm.name
 }
+
+data "aws_caller_identity" "current" {}

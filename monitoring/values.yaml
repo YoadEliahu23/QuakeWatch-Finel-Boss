@@ -16,7 +16,6 @@ prometheusOperator:
     workload: monitoring
 
 alertmanager:
-  alertmanagerSpec: 
+  alertmanagerSpec:
     nodeSelector:
       workload: monitoring
-

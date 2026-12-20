@@ -1,0 +1,27 @@
+#!/bin/bash
+set -e
+
+apt-get update
+apt-get install -y curl unzip
+
+curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "/tmp/awscliv2.zip"
+unzip -q /tmp/awscliv2.zip -d /tmp
+/tmp/aws/install
+
+until K3S_TOKEN=$(aws ssm get-parameter \
+  --name "/quakewatch/k3s/token" \
+  --with-decryption \
+  --query "Parameter.Value" \
+  --output text \
+  --region "eu-central-1"); do
+  echo "Parameter not ready yet. Retrying in 10 seconds..."
+  sleep 10
+done
+
+echo "K3S_TOKEN retrieved successfully!"
+
+curl -sfL https://get.k3s.io | \
+  K3S_URL="https://${server_ip}:6443" \
+  K3S_TOKEN="$K3S_TOKEN" \
+  INSTALL_K3S_EXEC="agent --node-label workload=monitoring" \
+  sh -

@@ -3,3 +3,6 @@
 **.tfstate.*
 **cheatsheet.txt
 *.deb
+**/.vscode/*
+__pycache__/
+*.pyc

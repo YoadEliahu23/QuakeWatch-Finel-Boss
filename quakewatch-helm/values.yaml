@@ -9,7 +9,7 @@ replicaCount: 3
 image:
   repository: yoadeliahu23/quakewatch
   # This sets the pull policy for images.
-  pullPolicy: IfNotPresent
+  pullPolicy: Always
   # Overrides the image tag whose default is the chart appVersion.
   tag: "latest"
 
@@ -47,10 +47,9 @@ securityContext: {}
 # This is for setting up a service more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/
 service:
   # This sets the service type more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/#publishing-services-service-types
-  type: NodePort
+  type: ClusterIP
   # This sets the ports more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/#field-spec-ports
   port: 5000
-  nodePort: 30080
 
 resources: 
   # We usually recommend not to specify default resources and to leave this as a conscious
@@ -88,17 +87,20 @@ configMap:
     APP_ENV: "production"
     LOG_LEVEL: "info"
     REFRESH_INTERVAL: "60"
+    DB_HOST: "quakewatch-db-postgresql.database"
+    DB_PORT: "5432"
+    DB_NAME: "quakewatch"
+    DB_USER: "user"
 
 secret:
+  create: false
   name: quakewatch-secret
   type: Opaque
-  data:
-    username: cXVha2V3YXRjaC11c2VybmFtZQ==      
-    password: cXVha2V3YXRjaC1wYXNzd29yZA== 
+  data: {}
 
 cronJob:
   name: quakewatch-health-check
-  schedule: "*/5 * * * *"
+  schedule: "0 */12 * * *"
   image:
     repository: curlimages/curl
     tag: "latest"
@@ -118,7 +120,8 @@ volumeMounts: []
 #   mountPath: "/etc/foo"
 #   readOnly: true
 
-nodeSelector: {}
+nodeSelector:
+  workload: application
 
 tolerations: []
 
