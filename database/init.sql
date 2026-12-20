@@ -1,0 +1,7 @@
+CREATE TABLE request_logs (
+    id SERIAL PRIMARY KEY ,
+    ip_hash CHAR(64) NOT NULL,
+    endpoint TEXT NOT NULL,
+    method TEXT NOT NULL,
+    timestamp TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

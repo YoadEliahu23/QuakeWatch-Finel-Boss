@@ -1,0 +1,14 @@
+apiVersion: v1
+data:
+  init.sql: |
+    CREATE TABLE request_logs (
+        id SERIAL PRIMARY KEY ,
+        ip_hash CHAR(64) NOT NULL,
+        endpoint TEXT NOT NULL,
+        method TEXT NOT NULL,
+        timestamp TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+kind: ConfigMap
+metadata:
+  name: quakewatch-db-init
+  namespace: database

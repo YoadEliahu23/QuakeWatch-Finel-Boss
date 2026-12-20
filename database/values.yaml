@@ -1,0 +1,14 @@
+auth:
+  username: user
+  database: quakewatch
+  existingSecret: quakewatch-postgresql-secret
+
+primary:
+  nodeSelector:
+    workload: monitoring
+  persistence:
+    enabled: true
+    storageClass: local-path
+    size: 2Gi
+  initdb:
+    scriptsConfigMap: quakewatch-db-init
