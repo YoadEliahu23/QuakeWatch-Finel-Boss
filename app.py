@@ -3,6 +3,7 @@ matplotlib.use('Agg')  # Force non-GUI backend before any other matplotlib impor
 
 import os
 import logging
+import psycopg
 from logging.handlers import RotatingFileHandler
 from flask import Flask, request
 from dashboard import dashboard_blueprint
@@ -31,18 +32,17 @@ def create_app():
     # usage_handler.setLevel(logging.INFO)
     # usage_formatter = logging.Formatter('%(asctime)s - %(message)s')
     # usage_handler.setFormatter(usage_formatter)
-    
     # usage_logger = logging.getLogger('usage')
     # usage_logger.addHandler(usage_handler)
     # usage_logger.setLevel(logging.INFO)
 
     @app.before_request
-    def log_request_info(): 
+    def log_request_info():
         if (request.path in ("/health", "/ping", "/favicon.ico") or (request.path.startswith("/static/"))):
             return
         try:
-            log_request(request.remote_addr, request.path, request.method)
-        except Exception:
+            log_request(request.remoteaddr, request.path, request.method)
+        except (psycopg.Error, KeyError):
             app.logger.exception("Failed to store request log")
 
     # Register our blueprint

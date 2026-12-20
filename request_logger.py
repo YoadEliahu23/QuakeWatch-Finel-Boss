@@ -19,7 +19,7 @@ def get_db_connection():
         port = os.environ["DB_PORT"],
         dbname = os.environ["DB_NAME"],
         user = os.environ["DB_USER"],
-        password = os.environ["DB_PASSWORD"] 
+        password = os.environ["DB_PASSWORD"]
     )
 
 
@@ -32,7 +32,7 @@ def log_request(ip, endpoint, method):
                 INSERT INTO request_logs
                     (ip_hash, endpoint, method)
                 VALUES
-                    (%s, %s, %s) 
+                    (%s, %s, %s)
                 """,
                 (ip_hash, endpoint, method)
             )
