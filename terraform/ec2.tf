@@ -1,6 +1,6 @@
 resource "aws_instance" "k3s" {
   ami                  = data.aws_ami.ubuntu.id
-  instance_type        = "t3.small"
+  instance_type        = "c7i-flex.large"
   subnet_id            = module.vpc.public_subnets[0]
   iam_instance_profile = aws_iam_instance_profile.quakewatch_monitoring.name
 
@@ -8,6 +8,10 @@ resource "aws_instance" "k3s" {
   associate_public_ip_address = true
 
   user_data = file("install-k3s.sh")
+
+  root_block_device {
+    volume_size = 20
+  }
 
   tags = {
     Name = "quakewatch-k3s"
