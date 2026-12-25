@@ -41,9 +41,10 @@ def create_app():
         if (request.path in ("/health", "/ping", "/favicon.ico") or (request.path.startswith("/static/"))):
             return
         try:
-            log_request(request.remoteaddr, request.path, request.method)
+            log_request(request.remote_addr, request.path, request.method)
         except (psycopg.Error, KeyError):
             app.logger.exception("Failed to store request log")
+
 
     # Register our blueprint
     app.register_blueprint(dashboard_blueprint)
