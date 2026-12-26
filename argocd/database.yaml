@@ -9,6 +9,9 @@ spec:
     - repoURL: https://github.com/YoadEliahu23/QuakeWatch-Finel-Boss.git
       targetRevision: main
       ref: values
+      path: database
+      directory:
+        include: 'init-configmap.yaml'
     - repoURL: registry-1.docker.io/bitnamicharts
       chart: postgresql
       targetRevision: 18.12.34
