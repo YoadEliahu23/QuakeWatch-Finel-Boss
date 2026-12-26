@@ -3,6 +3,11 @@ auth:
   database: quakewatch
   existingSecret: quakewatch-postgresql-secret
 
+image: 
+    registry: registry-1.docker.io
+    repository: bitnami/postgresql
+    digest: sha256:ba3a722cc92ac9117df59b3253734667e805fab90b01f4df50368f7964d44567
+
 primary:
   nodeSelector:
     workload: monitoring
