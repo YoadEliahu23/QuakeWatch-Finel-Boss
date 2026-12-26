@@ -28,4 +28,4 @@ spec:
       prune: false
       allowEmpty: false
     syncOptions:
-    - CreateNamespace=true
+      - CreateNamespace=true
