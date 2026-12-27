@@ -1,27 +1,66 @@
+
 #!/bin/bash
-set -e
+set -eo pipefail
+
+# Configuration
+K3S_VERSION="v1.37.4+k3s1"
+AWS_REGION="eu-central-1"
+TOKEN_PARAMETER="/quakewatch/k3s/token/${server_id}"
+
+# Install dependencies
+echo "Installing dependencies"
 
 apt-get update
 apt-get install -y curl unzip
 
-curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "/tmp/awscliv2.zip"
+# Install AWS CLI
+echo "Installing AWS CLI"
+
+curl -fsSL \
+    "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" \
+    -o "/tmp/awscliv2.zip"
+
 unzip -q /tmp/awscliv2.zip -d /tmp
 /tmp/aws/install
 
+# Retrieve K3s token
+echo "Waiting for K3s token"
+
+retries=0
+max_retries=60
+
 until K3S_TOKEN=$(aws ssm get-parameter \
-  --name "/quakewatch/k3s/token" \
-  --with-decryption \
-  --query "Parameter.Value" \
-  --output text \
-  --region "eu-central-1"); do
-  echo "Parameter not ready yet. Retrying in 10 seconds..."
-  sleep 10
+    --name "$TOKEN_PARAMETER" \
+    --with-decryption \
+    --query "Parameter.Value" \
+    --output text \
+    --region "$AWS_REGION"); do
+
+    retries=$((retries + 1))
+
+    echo "Parameter not ready yet"
+    echo "Failed attempt: $retries/$max_retries"
+
+    if [ "$retries" -ge "$max_retries" ]; then
+        echo "ERROR: Failed to retrieve K3s token"
+        exit 1
+    fi
+
+    sleep 10
 done
 
-echo "K3S_TOKEN retrieved successfully!"
+echo "K3s token retrieved successfully!"
+
+# Install K3s agent
+echo "Installing K3s agent"
 
 curl -sfL https://get.k3s.io | \
-  K3S_URL="https://${server_ip}:6443" \
-  K3S_TOKEN="$K3S_TOKEN" \
-  INSTALL_K3S_EXEC="agent --node-label workload=monitoring" \
-  sh -
+    INSTALL_K3S_VERSION="$K3S_VERSION" \
+    K3S_URL="https://${server_ip}:6443" \
+    K3S_TOKEN="$K3S_TOKEN" \
+    INSTALL_K3S_EXEC="agent --node-label workload=monitoring" \
+    sh -
+
+unset K3S_TOKEN
+
+echo "K3s agent installation completed!"

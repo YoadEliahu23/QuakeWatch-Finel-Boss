@@ -48,6 +48,24 @@ resource "aws_security_group_rule" "allow_vxlan_setup_to_node_1" {
   source_security_group_id = aws_security_group.monitoring.id
 }
 
+resource "aws_security_group_rule" "allow_kubelet_from_monitoring" {
+  type                     = "ingress"
+  from_port                = "10250"
+  to_port                  = "10250"
+  protocol                 = "tcp"
+  security_group_id        = aws_security_group.this.id
+  source_security_group_id = aws_security_group.monitoring.id
+}
+
+resource "aws_security_group_rule" "allow_node_exporter_from_monitoring" {
+  type                     = "ingress"
+  from_port                = "9100"
+  to_port                  = "9100"
+  protocol                 = "tcp"
+  security_group_id        = aws_security_group.this.id
+  source_security_group_id = aws_security_group.monitoring.id
+}
+
 # NODE 2
 
 resource "aws_security_group" "monitoring" {
