@@ -1,6 +1,8 @@
 grafana:
   nodeSelector:
     workload: monitoring
+  annotations:
+    quakewatch/gitops-test: "enabled"
 
 kube-state-metrics:
   nodeSelector:
