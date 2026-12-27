@@ -1,171 +1,203 @@
-# QuakeWatch - DevOps Final Project
+# QuakeWatch — DevOps Final Project
 
-QuakeWatch is a Python/Flask application that displays earthquake data.
+## Overview
 
-> **Note:** The application itself was not developed by me. The original application was used as the base for this project.  
-> My work focused on building the **DevOps infrastructure and deployment process around the application**.
+QuakeWatch is an earthquake monitoring web application deployed on a fully automated AWS infrastructure using Kubernetes, Terraform, CI/CD and GitOps principles.
 
----
+This project was developed as part of my DevOps course, focusing on infrastructure provisioning, container orchestration, deployment automation, monitoring and security.
 
-## Project Overview
+The original application was forked from [QuakeWatch](https://github.com/eduardbrook/QuakeWatch). My contribution focuses on the DevOps architecture, infrastructure, automation and application integrations.
 
-The goal of this project was to take an existing application and build a complete DevOps workflow around it — from containerization to automated deployment on AWS.
+## Technologies
 
-### Technologies
-
-- Docker & Docker Compose
-- Kubernetes
-- Helm
-- GitHub Actions
-- Docker Hub
-- Argo CD
-- Terraform
-- AWS EC2
-- K3s
-- Traefik
-
----
+| Category | Technologies |
+|---|---|
+| Cloud | AWS EC2, VPC, IAM, SSM |
+| Infrastructure as Code | Terraform |
+| Containerization | Docker, Docker Hub |
+| Orchestration | Kubernetes, K3s, Helm |
+| CI/CD | GitHub Actions |
+| GitOps | Argo CD |
+| Monitoring | Prometheus, Grafana |
+| Database | PostgreSQL |
+| Networking | Traefik, Flannel |
+| Automation | Bash, Cloud-init |
+| Application | Python, Flask |
 
 ## Architecture
 
-```text
-Developer
-    |
-    v
-GitHub
-    |
-    +---- GitHub Actions ----> Docker Hub
-    |
-    v
-Argo CD / GitOps
-    |
-    v
-AWS EC2
-    |
-    v
-K3s
-    |
-    v
-Helm Deployment
-    |
-    v
-Traefik :80
-    |
-    v
-QuakeWatch
+The infrastructure consists of a two-node K3s cluster deployed across two AWS Availability Zones.
+
+**Application Node — K3s Server**
+- Kubernetes control plane
+- QuakeWatch application
+- Traefik ingress controller
+- Public HTTP access
+
+**Monitoring Node — K3s Agent**
+- Prometheus
+- Grafana
+- Alertmanager
+- PostgreSQL with persistent storage
+
+Workload placement is controlled through Kubernetes node labels and node selectors.
+
+```mermaid
+flowchart TD
+    Users[Internet Users] --> Traefik
+    GitHub[GitHub Repository] --> CI[GitHub Actions]
+    CI --> DockerHub[Docker Hub]
+    Terraform --> AWS
+    GitHub --> Argo
+
+    subgraph AWS["AWS - eu-central-1"]
+        SSM[AWS SSM Parameter Store]
+
+        subgraph K3s["K3s Cluster"]
+            Argo[Argo CD]
+
+            subgraph Node1["EC2 - Application Node"]
+                Server[K3s Server]
+                Traefik[Traefik Ingress]
+                App[QuakeWatch]
+                HPA[Horizontal Pod Autoscaler]
+                Traefik --> App
+                HPA --> App
+            end
+
+            subgraph Node2["EC2 - Monitoring Node"]
+                Agent[K3s Agent]
+                Prometheus[Prometheus]
+                Grafana[Grafana]
+                Alertmanager[Alertmanager]
+                DB[PostgreSQL]
+                PVC[Persistent Storage]
+
+                Grafana --> Prometheus
+                Prometheus --> Alertmanager
+                DB --> PVC
+            end
+
+            Server <--> Agent
+            Argo --> App
+            Argo --> DB
+            Argo --> Prometheus
+            App --> DB
+        end
+
+        SSM --> Server
+        SSM --> Agent
+    end
+
+    DockerHub --> App
 ```
 
----
+## Infrastructure Automation
 
-## What I Implemented
+Terraform provisions the AWS infrastructure, including the VPC, subnets, security groups, EC2 instances and IAM resources.
 
-### Docker
+Cloud-init and Bash scripts automatically:
 
-Containerized the Flask application and created a Docker Compose configuration for local deployment.
+1. Install K3s and configure the cluster.
+2. Store and retrieve the cluster joining token through AWS SSM Parameter Store.
+3. Join the monitoring node to the cluster.
+4. Install Helm and Argo CD.
+5. Retrieve application credentials and create Kubernetes Secrets.
+6. Bootstrap PostgreSQL, monitoring and QuakeWatch through Argo CD.
 
-### Kubernetes
+Once the prerequisites are configured, the infrastructure can be deployed without manually installing components on EC2.
 
-Created Kubernetes resources for the application, including:
+## CI/CD and GitOps
 
-- Deployment with multiple replicas
-- Service
-- ConfigMap & Secret
+GitHub Actions handles continuous integration and Docker image publishing.
+
+- Pull requests trigger linting and Docker build validation.
+- Changes merged into the main branch trigger Docker image publishing to Docker Hub.
+- Argo CD manages Kubernetes deployments from Git.
+- Automated synchronization and self-healing maintain the desired configuration.
+
+## Kubernetes Features
+
+- Helm-based application deployment
+- Three application replicas
+- Horizontal Pod Autoscaling
 - Liveness and readiness probes
-- Resource requests and limits
-- Horizontal Pod Autoscaler
-- CronJob
+- CPU and memory resource management
+- ConfigMaps and Secrets
+- Persistent Volume Claims
+- Scheduled health-check CronJob
+- Workload placement using node selectors
 
-### Helm
+## Monitoring and Database
 
-Converted the Kubernetes configuration into a reusable Helm chart with configurable values.
+Prometheus collects Kubernetes and infrastructure metrics, while Grafana provides monitoring dashboards.
 
-### CI/CD
+PostgreSQL stores application request information, including:
 
-Created GitHub Actions workflows to:
+- Hashed visitor IP addresses using HMAC-SHA256
+- Request endpoints
+- HTTP methods
+- Request timestamps
 
-- Install dependencies
-- Run Pylint
-- Build the Docker image
-- Push the production image to Docker Hub after approved changes are merged
+## Security
 
-### GitOps
+- AWS SSM Session Manager for instance administration
+- AWS SSM SecureString parameters for sensitive credentials
+- Kubernetes Secrets generated during infrastructure bootstrap
+- Restricted inter-node communication through security groups
+- No public database or monitoring service access
+- Sensitive Terraform files excluded from version control
 
-Used **Argo CD** to manage Kubernetes deployments from the Git repository using the GitOps approach.
+## Deployment
 
-### AWS & Terraform
+### Prerequisites
 
-Created the AWS infrastructure using Terraform, including:
+- Terraform
+- AWS CLI and appropriate IAM permissions
+- AWS Session Manager plugin
+- SSH public key for EC2 provisioning
+- Required SecureString parameters configured in AWS SSM Parameter Store
 
-- VPC and networking
-- Security Group
-- EC2 instance
-- SSH access configuration
+### Provision the infrastructure
 
-### K3s & Traefik
-
-Installed K3s on the AWS EC2 instance and deployed QuakeWatch using the Helm chart.
-
-K3s's built-in Traefik ingress controller exposes the application through the EC2 public IP on HTTP port `80`.
-
-```text
-Internet
-   |
-   v
-EC2 Public IP :80
-   |
-   v
-Traefik
-   |
-   v
-Kubernetes Service
-   |
-   v
-QuakeWatch Pods :5000
+```bash
+cd terraform
+terraform init
+terraform plan
+terraform apply
 ```
 
----
+The bootstrap scripts automatically configure the Kubernetes cluster and initialize Argo CD, which manages the application deployments.
 
-## Repository Structure
+### Verify the deployment
 
-```text
-.github/workflows/   # CI/CD pipelines
-argocd/              # Argo CD / GitOps configuration
-kubernetes/          # Kubernetes manifests
-quakewatch-helm/     # Helm chart
-terraform/           # AWS infrastructure
-Dockerfile            # Container image
-docker-compose.yaml   # Local container deployment
+```bash
+kubectl get nodes
+kubectl get pods -A
+kubectl get applications -n argocd
 ```
 
----
+### Destroy the infrastructure
 
-## DevOps Flow
-
-```text
-Code
-  |
-  v
-GitHub
-  |
-  v
-CI/CD
-  |
-  v
-Docker Image
-  |
-  v
-GitOps
-  |
-  v
-Kubernetes / K3s
-  |
-  v
-AWS EC2
+```bash
+terraform destroy
 ```
 
-This project demonstrates the process of taking an existing application and building a complete **containerized, automated, reproducible, and cloud-hosted DevOps environment** around it.
+Destroying the infrastructure may permanently delete locally persisted database and monitoring data.
 
----
+## Future Improvements
 
-**Yoad Eliahu**  
+- HTTPS and TLS certificates
+- Dedicated least-privilege IAM roles
+- Immutable Docker image versioning
+- Remote Terraform state management
+- Automated database backups
+- High-availability Kubernetes control plane
+
+## Author
+
+**Yoad Eliahu**
+
 DevOps Final Project
+
+[GitHub](https://github.com/YoadEliahu23)

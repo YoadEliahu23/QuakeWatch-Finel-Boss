@@ -1,7 +1,7 @@
 resource "aws_instance" "k3s" {
   depends_on = [
-  aws_iam_role_policy.quakewatch_parameters,
-  aws_iam_role_policy_attachment.monitoring_ssm
+    aws_iam_role_policy.quakewatch_parameters,
+    aws_iam_role_policy_attachment.monitoring_ssm
   ]
   ami                  = data.aws_ami.ubuntu.id
   instance_type        = "c7i-flex.large"
@@ -34,8 +34,8 @@ resource "aws_key_pair" "k3s" {
 
 resource "aws_instance" "monitoring" {
   depends_on = [
-  aws_iam_role_policy.quakewatch_parameters,
-  aws_iam_role_policy_attachment.monitoring_ssm
+    aws_iam_role_policy.quakewatch_parameters,
+    aws_iam_role_policy_attachment.monitoring_ssm
   ]
   ami           = data.aws_ami.ubuntu.id
   instance_type = "c7i-flex.large"
