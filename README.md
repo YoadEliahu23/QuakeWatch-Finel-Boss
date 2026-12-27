@@ -185,14 +185,6 @@ terraform destroy
 
 Destroying the infrastructure may permanently delete locally persisted database and monitoring data.
 
-## Future Improvements
-
-- HTTPS and TLS certificates
-- Dedicated least-privilege IAM roles
-- Immutable Docker image versioning
-- Remote Terraform state management
-- Automated database backups
-- High-availability Kubernetes control plane
 
 ## Author
 
